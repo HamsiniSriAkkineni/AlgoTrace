@@ -59,7 +59,7 @@ public class Server {
     try {
       var prep = vm.eventRequestManager().createClassPrepareRequest();
       prep.addClassFilter(name); prep.enable();
-      long end = System.currentTimeMillis() + 8000;
+      long end = System.currentTimeMillis() + 30000;
       loop: while (true) {
         if (System.currentTimeMillis() > end) { note = "Stopped: time limit reached."; break; }
         EventSet set = vm.eventQueue().remove(500);
