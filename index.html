@@ -1,0 +1,84 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AlgoTrace</title>
+<style>
+:root{--bg:#f3f5fb;--p:#fff;--t:#17203a;--a:#4b3fd1;--h:#ffe58a;--l:#c9cfe3;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#141a2e;--p:#1e2640;--t:#eef0fa;--a:#a59cff;--h:#5c4b0c;--l:#414b6e}}
+body{margin:0 auto;max-width:1200px;padding:16px;background:var(--bg);color:var(--t);font-family:system-ui,sans-serif}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px}
+section{background:var(--p);border:1px solid var(--l);border-radius:8px;padding:12px;min-width:0;overflow:auto}
+textarea{width:100%;height:340px;box-sizing:border-box;font:13px monospace}
+pre{font-size:13px;max-height:340px;overflow:auto}.on{background:var(--h)}
+button,select{font:inherit;padding:6px 12px;margin:0 6px 8px 0}
+.n{display:inline-block;vertical-align:top;border:2px solid var(--a);border-radius:8px;padding:8px;margin:4px;font-size:14px}
+</style></head><body>
+<h1>AlgoTrace</h1><p>See your Java code run line by line. Paste a single-file program with a <code>main</code> method.</p>
+<select id="ex" aria-label="Example"></select><button id="run">Run and trace</button>
+<button id="b">Step back</button><button id="f">Step forward</button>
+<input id="s" type="range" min="0" value="0" aria-label="Step" style="width:100%"><p id="c" aria-live="polite">Pick an example or paste your code, then run.</p>
+<main><section><textarea id="code" spellcheck="false" aria-label="Java code"></textarea><textarea id="in" style="height:50px" aria-label="Program input" placeholder="Keyboard input for Scanner (optional)"></textarea><pre id="view"></pre></section>
+<section><h3>Call stack and variables</h3><div id="stack"></div><h3>Objects</h3><div id="wrap" style="position:relative"><svg id="arrows" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></svg><div id="heap"></div></div><h3>Program output</h3><pre id="out"></pre></section></main>
+<script>
+const wrap=(extra,body)=>`${extra}public class Main {\n${body}\n}\n`;
+const NODE="class Node {\n  int val; Node next;\n  Node(int v) { val = v; }\n}\n";
+const EX={
+"Reverse a linked list":wrap(NODE,`  public static void main(String[] args) {
+    Node head = new Node(1);
+    head.next = new Node(2);
+    head.next.next = new Node(3);
+    Node prev = null;
+    while (head != null) {
+      Node next = head.next;
+      head.next = prev;
+      prev = head;
+      head = next;
+    }
+    System.out.println(prev.val);
+  }`),
+"Recursion: factorial":wrap("",`  static int fact(int n) {
+    if (n <= 1) return 1;
+    return n * fact(n - 1);
+  }
+  public static void main(String[] args) {
+    System.out.println(fact(4));
+  }`),
+"Binary tree insert":wrap("class Tree {\n  int val; Tree left, right;\n  Tree(int v) { val = v; }\n}\n",`  static Tree add(Tree t, int v) {
+    if (t == null) return new Tree(v);
+    if (v < t.val) t.left = add(t.left, v);
+    else t.right = add(t.right, v);
+    return t;
+  }
+  public static void main(String[] args) {
+    Tree root = null;
+    for (int v : new int[]{5, 3, 8}) root = add(root, v);
+  }`)};
+const $=id=>document.getElementById(id);let steps=[],i=0,src=[];
+const esc=x=>String(x).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+const val=v=>v===null?"null":v.ref?"→ "+v.ref:esc(v);
+const rows=o=>Object.entries(o).map(([k,v])=>`<div>${esc(k)} = ${val(v)}</div>`).join("");
+function show(){
+  const s=steps[i];if(!s)return;
+  $("view").innerHTML=src.map((l,k)=>`<div class="${k+1===s.line?'on':''}">${k+1}  ${esc(l)}</div>`).join("");
+  $("stack").innerHTML=s.stack.map(f=>`<div class="n"><b>${esc(f.method)}()</b> ${f.line?"line "+f.line:""}${rows(f.vars)}</div>`).join("<br>");
+  $("heap").innerHTML=Object.entries(s.heap).map(([id,o])=>`<div class="n" data-id="${id}" style="margin:14px"><b>${esc(o.type)} ${id}</b>${rows(o.fields)}</div>`).join("");
+  const box=$("wrap").getBoundingClientRect(),at={};
+  document.querySelectorAll("[data-id]").forEach(e=>at[e.dataset.id]=e.getBoundingClientRect());
+  let lines='<marker id="h" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--a)"/></marker>';
+  for(const [id,o] of Object.entries(s.heap))for(const v of Object.values(o.fields))if(v&&v.ref&&at[v.ref]&&v.ref!==id){
+    const a=at[id],b=at[v.ref];
+    lines+=`<line x1="${a.x+a.width/2-box.x}" y1="${a.bottom-box.y}" x2="${b.x+b.width/2-box.x}" y2="${b.y-box.y}" stroke="var(--a)" opacity=".6" marker-end="url(#h)"/>`;}
+  $("arrows").innerHTML=lines;
+  $("c").textContent=`Step ${i+1} of ${steps.length}. Line ${s.line} is about to run.`;$("s").value=i;
+}
+const go=k=>{i=Math.max(0,Math.min(steps.length-1,k));show()};
+$("ex").innerHTML=Object.keys(EX).map(k=>`<option>${k}</option>`).join("");
+$("ex").onchange=()=>$("code").value=EX[$("ex").value];$("ex").onchange();
+$("run").onclick=async()=>{
+  $("run").disabled=true;$("c").textContent="Running…";src=$("code").value.split("\n");
+  steps=[];for(const id of ["view","stack","heap","arrows","out"])$(id).textContent="";
+  try{const r=await(await fetch("/trace",{method:"POST",body:$("code").value+"\0"+$("in").value})).json();
+    if(r.error){$("c").textContent="Could not run. See program output.";$("out").textContent=r.error}
+    else{steps=r.steps;$("s").max=steps.length-1;$("out").textContent=r.output+r.note;go(0)}
+  }catch(e){$("c").textContent="Server did not respond. Try again."}
+  $("run").disabled=false;
+};
+$("f").onclick=()=>go(i+1);$("b").onclick=()=>go(i-1);$("s").oninput=e=>go(+e.target.value);
+</script></body></html>
