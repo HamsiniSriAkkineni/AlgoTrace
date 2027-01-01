@@ -64,7 +64,7 @@ function show(){
   let lines='<marker id="h" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--a)"/></marker>';
   for(const [id,o] of Object.entries(s.heap))for(const v of Object.values(o.fields))if(v&&v.ref&&at[v.ref]&&v.ref!==id){
     const a=at[id],b=at[v.ref];
-    lines+=`<line x1="${a.x+a.width/2-box.x}" y1="${a.bottom-box.y}" x2="${b.x+b.width/2-box.x}" y2="${b.y-box.y}" stroke="var(--a)" opacity=".6" marker-end="url(#h)"/>`;}
+        lines+=`<path d="M${a.x+a.width/2-box.x} ${a.bottom-box.y} q${(b.x-a.x)/2} 40 ${b.x+b.width/2-a.x-a.width/2} ${b.bottom-a.bottom}" fill="none" stroke="var(--a)" marker-end="url(#h)"/>`;}`<line x1="${a.x+a.width/2-box.x}" y1="${a.bottom-box.y}" x2="${b.x+b.width/2-box.x}" y2="${b.y-box.y}" stroke="var(--a)" opacity=".6" marker-end="url(#h)"/>`;}
   $("arrows").innerHTML=lines;
   $("c").textContent=`Step ${i+1} of ${steps.length}. Line ${s.line} is about to run.`;$("s").value=i;
 }
