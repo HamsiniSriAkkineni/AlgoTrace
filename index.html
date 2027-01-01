@@ -5,7 +5,7 @@
 body{margin:0 auto;max-width:1200px;padding:16px;background:var(--bg);color:var(--t);font-family:system-ui,sans-serif}
 main{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px}
 section{background:var(--p);border:1px solid var(--l);border-radius:8px;padding:12px;min-width:0;overflow:auto}
-textarea{width:100%;height:180px;box-sizing:border-box;font:13px monospace}
+textarea{width:100%;height:340px;box-sizing:border-box;font:13px monospace}
 pre{font-size:13px;max-height:340px;overflow:auto}.on{background:var(--h)}
 button,select{font:inherit;padding:6px 12px;margin:0 6px 8px 0}
 .n{display:inline-block;vertical-align:top;border:2px solid var(--a);border-radius:8px;padding:8px;margin:4px;font-size:14px}
@@ -64,7 +64,7 @@ function show(){
   let lines='<marker id="h" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--a)"/></marker>';
   for(const [id,o] of Object.entries(s.heap))for(const v of Object.values(o.fields))if(v&&v.ref&&at[v.ref]&&v.ref!==id){
     const a=at[id],b=at[v.ref];
-        lines+=`<path d="M${a.x+a.width/2-box.x} ${a.bottom-box.y} q${(b.x-a.x)/2} 40 ${b.x+b.width/2-a.x-a.width/2} ${b.bottom-a.bottom}" fill="none" stroke="var(--a)" marker-end="url(#h)"/>`;}`<line x1="${a.x+a.width/2-box.x}" y1="${a.bottom-box.y}" x2="${b.x+b.width/2-box.x}" y2="${b.y-box.y}" stroke="var(--a)" opacity=".6" marker-end="url(#h)"/>`;}
+    lines+=`<line x1="${a.x+a.width/2-box.x}" y1="${a.bottom-box.y}" x2="${b.x+b.width/2-box.x}" y2="${b.y-box.y}" stroke="var(--a)" opacity=".6" marker-end="url(#h)"/>`;}
   $("arrows").innerHTML=lines;
   $("c").textContent=`Step ${i+1} of ${steps.length}. Line ${s.line} is about to run.`;$("s").value=i;
 }
